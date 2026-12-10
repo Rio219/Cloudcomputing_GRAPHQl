@@ -1,0 +1,62 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  Week 1 Foundation Stack — Serverless GraphQL Blog API.
+  Creates the encrypted, versioned, private S3 Artifact Bucket for AWS SAM deployments
+  with consistent Project/Owner/Environment tags. Compliant with AWS Learner Lab (no IAM role creation).
+
+Parameters:
+  ProjectTag:
+    Type: String
+    Default: serverless-graphql-blog
+    Description: Project tag value for cost tracking and governance
+  OwnerTag:
+    Type: String
+    Default: '22110220'
+    AllowedPattern: '^[a-z0-9-]+$'
+    Description: Student ID or owner identifier (lowercase alphanumeric and hyphens only)
+  Environment:
+    Type: String
+    Default: dev
+    AllowedValues:
+      - dev
+      - prod
+
+Resources:
+  SamArtifactBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub 'blog-gql-sam-${AWS::AccountId}-${OwnerTag}'
+      VersioningConfiguration:
+        Status: Enabled
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireOldArtifacts
+            Status: Enabled
+            NoncurrentVersionExpiration:
+              NoncurrentDays: 14
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectTag
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Environment
+          Value: !Ref Environment
+
+Outputs:
+  ArtifactBucketName:
+    Description: S3 bucket name for AWS SAM deployment artifacts
+    Value: !Ref SamArtifactBucket
+    Export:
+      Name: !Sub '${AWS::StackName}-ArtifactBucketName'
+  ArtifactBucketArn:
+    Description: S3 bucket ARN
+    Value: !GetAtt SamArtifactBucket.Arn

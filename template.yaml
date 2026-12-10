@@ -1,0 +1,161 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Serverless GraphQL Blog API (Phase 1 — Week 1 Foundation & Smoke Stack).
+  Deploys HTTP API Gateway, Hello/Health Lambda using existing LabRole, DynamoDB BlogTable (Single-Table),
+  and CloudWatch LogGroup with 7-day retention. Zero custom IAM roles created.
+
+Parameters:
+  ProjectTag:
+    Type: String
+    Default: serverless-graphql-blog
+  OwnerTag:
+    Type: String
+    Default: '22110220'
+  Environment:
+    Type: String
+    Default: dev
+    AllowedValues:
+      - dev
+      - prod
+  JwtSecretParamName:
+    Type: String
+    Default: /blog/jwt-secret
+
+Globals:
+  Function:
+    Runtime: nodejs20.x
+    Architectures:
+      - arm64
+    MemorySize: 512
+    Timeout: 15
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref BlogTable
+        JWT_SECRET_PARAM: !Ref JwtSecretParamName
+        STAGE: !Ref Environment
+    Tags:
+      Project: !Ref ProjectTag
+      Owner: !Ref OwnerTag
+      Environment: !Ref Environment
+
+Resources:
+  BlogHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: !Ref Environment
+      CorsConfiguration:
+        AllowOrigins:
+          - '*'
+        AllowHeaders:
+          - Content-Type
+          - Authorization
+        AllowMethods:
+          - GET
+          - POST
+          - OPTIONS
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 50
+        ThrottlingRateLimit: 20
+      Tags:
+        Project: !Ref ProjectTag
+        Owner: !Ref OwnerTag
+        Environment: !Ref Environment
+
+  HelloFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub 'blog-gql-hello-${Environment}-${OwnerTag}'
+      Description: Week 1 foundation smoke-test Lambda verifying LabRole, DynamoDB, SSM, and CloudWatch
+      CodeUri: .
+      Handler: src/hello/handler.handler
+      Role: !Sub 'arn:aws:iam::${AWS::AccountId}:role/LabRole'
+      Events:
+        HealthGet:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BlogHttpApi
+            Path: /health
+            Method: GET
+        GraphqlSmokePost:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BlogHttpApi
+            Path: /graphql
+            Method: POST
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        Sourcemap: false
+        EntryPoints:
+          - src/hello/handler.ts
+
+  HelloLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${HelloFunction}'
+      RetentionInDays: 7
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectTag
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Environment
+          Value: !Ref Environment
+
+  BlogTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub 'blog-table-${Environment}-${OwnerTag}'
+      BillingMode: PAY_PER_REQUEST
+      SSESpecification:
+        SSEEnabled: true
+      AttributeDefinitions:
+        - AttributeName: PK
+          AttributeType: S
+        - AttributeName: SK
+          AttributeType: S
+        - AttributeName: GSI1PK
+          AttributeType: S
+        - AttributeName: GSI1SK
+          AttributeType: S
+      KeySchema:
+        - AttributeName: PK
+          KeyType: HASH
+        - AttributeName: SK
+          KeyType: RANGE
+      GlobalSecondaryIndexes:
+        - IndexName: GSI1
+          KeySchema:
+            - AttributeName: GSI1PK
+              KeyType: HASH
+            - AttributeName: GSI1SK
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectTag
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Environment
+          Value: !Ref Environment
+
+Outputs:
+  ApiBaseUrl:
+    Description: Base URL of the HTTP API Gateway stage
+    Value: !Sub 'https://${BlogHttpApi}.execute-api.${AWS::Region}.amazonaws.com/${Environment}'
+  HealthCheckUrl:
+    Description: Week 1 health check endpoint
+    Value: !Sub 'https://${BlogHttpApi}.execute-api.${AWS::Region}.amazonaws.com/${Environment}/health'
+  GraphqlUrl:
+    Description: GraphQL endpoint (Week 1 smoke placeholder; Apollo Server in Week 2)
+    Value: !Sub 'https://${BlogHttpApi}.execute-api.${AWS::Region}.amazonaws.com/${Environment}/graphql'
+  BlogTableName:
+    Description: DynamoDB Single-Table name
+    Value: !Ref BlogTable
+  HelloFunctionArn:
+    Description: Lambda function ARN
+    Value: !GetAtt HelloFunction.Arn

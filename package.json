@@ -1,0 +1,21 @@
+{
+  "name": "serverless-graphql-blog",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Serverless GraphQL Blog API with Apollo Server on AWS Lambda and DynamoDB",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "sam build",
+    "validate": "sam validate --lint"
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.700.0",
+    "@aws-sdk/client-ssm": "^3.700.0"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "^8.10.145",
+    "@types/node": "^20.17.0",
+    "esbuild": "^0.24.0",
+    "typescript": "^5.7.0"
+  }
+}

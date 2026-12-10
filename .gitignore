@@ -1,0 +1,20 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+.aws-sam/
+coverage/
+
+# Secrets & AWS credentials (NEVER commit!)
+.env
+.env.*
+*.pem
+*.ppk
+*.key
+aws-credentials*
+samconfig.local.toml
+
+# Logs & OS junk
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
