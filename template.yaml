@@ -110,8 +110,7 @@ Resources:
     Properties:
       TableName: !Sub 'blog-table-${Environment}-${OwnerTag}'
       BillingMode: PAY_PER_REQUEST
-      SSESpecification:
-        SSEEnabled: true
+      # Encryption at rest is always enabled by default via AWS-owned key (avoids Learner Lab KMS alias/aws/dynamodb NotFoundException)
       AttributeDefinitions:
         - AttributeName: PK
           AttributeType: S

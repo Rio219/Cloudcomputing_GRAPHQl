@@ -1,0 +1,164 @@
+=== 1. make check-aws (AWS Identity & IAM LabRole) ===
+aws sts get-caller-identity --region us-east-1
+{
+    "UserId": "AROASNIPGMB3YLVQCZRS2:user5782429=22110220@student.hcmute.edu.vn",
+    "Account": "165924986999",
+    "Arn": "arn:aws:sts::165924986999:assumed-role/voclabs/user5782429=22110220@student.hcmute.edu.vn"
+}
+aws iam get-role --role-name LabRole --region us-east-1 --query 'Role.{RoleName:RoleName,Arn:Arn}' --output table
+--------------------------------------------------------
+|                        GetRole                       |
++------------------------------------------+-----------+
+|                    Arn                   | RoleName  |
++------------------------------------------+-----------+
+|  arn:aws:iam::165924986999:role/LabRole  |  LabRole  |
++------------------------------------------+-----------+
+
+=== 2. Foundation Stack (blog-gql-foundation-22110220) ===
+{
+    "StackName": "blog-gql-foundation-22110220",
+    "StackStatus": "CREATE_COMPLETE",
+    "CreationTime": "2026-12-10T06:39:00.260000+00:00",
+    "Outputs": [
+        {
+            "OutputKey": "ArtifactBucketName",
+            "OutputValue": "blog-gql-sam-165924986999-22110220",
+            "Description": "S3 bucket name for AWS SAM deployment artifacts",
+            "ExportName": "blog-gql-foundation-22110220-ArtifactBucketName"
+        },
+        {
+            "OutputKey": "ArtifactBucketArn",
+            "OutputValue": "arn:aws:s3:::blog-gql-sam-165924986999-22110220",
+            "Description": "S3 bucket ARN"
+        }
+    ],
+    "Tags": [
+        {
+            "Key": "Project",
+            "Value": "serverless-graphql-blog"
+        },
+        {
+            "Key": "Owner",
+            "Value": "22110220"
+        },
+        {
+            "Key": "Environment",
+            "Value": "dev"
+        }
+    ]
+}
+
+=== 3. SSM Parameter Store Metadata (/blog/jwt-secret, value redacted) ===
+{
+    "Parameters": [
+        {
+            "Name": "/blog/jwt-secret",
+            "ARN": "arn:aws:ssm:us-east-1:165924986999:parameter/blog/jwt-secret",
+            "Type": "SecureString",
+            "KeyId": "alias/aws/ssm",
+            "LastModifiedDate": "2026-12-10T13:39:49.056000+07:00",
+            "LastModifiedUser": "arn:aws:sts::165924986999:assumed-role/voclabs/user5782429=22110220@student.hcmute.edu.vn",
+            "Description": "JWT HS256 signing secret for Serverless GraphQL Blog API",
+            "Version": 1,
+            "Tier": "Standard",
+            "Policies": [],
+            "DataType": "text"
+        }
+    ]
+}
+
+=== 4. App Stack (blog-gql-app-dev-22110220) ===
+{
+    "StackName": "blog-gql-app-dev-22110220",
+    "StackStatus": "CREATE_COMPLETE",
+    "CreationTime": "2026-12-10T06:42:56.470000+00:00",
+    "Outputs": [
+        {
+            "OutputKey": "GraphqlUrl",
+            "OutputValue": "https://tvkylo8te9.execute-api.us-east-1.amazonaws.com/dev/graphql",
+            "Description": "GraphQL endpoint (Week 1 smoke placeholder; Apollo Server in Week 2)"
+        },
+        {
+            "OutputKey": "ApiBaseUrl",
+            "OutputValue": "https://tvkylo8te9.execute-api.us-east-1.amazonaws.com/dev",
+            "Description": "Base URL of the HTTP API Gateway stage"
+        },
+        {
+            "OutputKey": "HealthCheckUrl",
+            "OutputValue": "https://tvkylo8te9.execute-api.us-east-1.amazonaws.com/dev/health",
+            "Description": "Week 1 health check endpoint"
+        },
+        {
+            "OutputKey": "HelloFunctionArn",
+            "OutputValue": "arn:aws:lambda:us-east-1:165924986999:function:blog-gql-hello-dev-22110220",
+            "Description": "Lambda function ARN"
+        },
+        {
+            "OutputKey": "BlogTableName",
+            "OutputValue": "blog-table-dev-22110220",
+            "Description": "DynamoDB Single-Table name"
+        }
+    ],
+    "Tags": [
+        {
+            "Key": "Project",
+            "Value": "serverless-graphql-blog"
+        },
+        {
+            "Key": "Owner",
+            "Value": "22110220"
+        },
+        {
+            "Key": "Environment",
+            "Value": "dev"
+        }
+    ]
+}
+
+=== 5. CloudWatch Log Group (/aws/lambda/blog-gql-hello-dev-22110220) ===
+[
+    {
+        "logGroupName": "/aws/lambda/blog-gql-hello-dev-22110220",
+        "retentionInDays": 7,
+        "storedBytes": 0
+    }
+]
+
+=== 6. Smoke Test (make smoke OWNER_TAG=22110220) ===
+Calling: https://tvkylo8te9.execute-api.us-east-1.amazonaws.com/dev/health
+{
+    "status": "ok",
+    "phase": "week1-foundation",
+    "message": "Serverless GraphQL Blog API foundation is live on AWS Learner Lab!",
+    "region": "us-east-1",
+    "stage": "dev",
+    "method": "GET",
+    "path": "/dev/health",
+    "tableName": "blog-table-dev-22110220",
+    "dynamoStatus": "ACTIVE",
+    "ssmSecretConfigured": true,
+    "durationMs": 120,
+    "timestamp": "2026-12-10T06:44:23.248Z"
+}
+
+=== 7. Cleanup Verification (make destroy-app OWNER_TAG=22110220) ===
+[
+    {
+        "StackName": "blog-gql-app-dev-22110220",
+        "StackStatus": "DELETE_COMPLETE",
+        "CreationTime": "2026-12-10T06:42:56.470000+00:00",
+        "DeletionTime": "2026-12-10T06:45:59.317000+00:00"
+    },
+    {
+        "StackName": "blog-gql-app-dev-22110220",
+        "StackStatus": "DELETE_COMPLETE",
+        "CreationTime": "2026-12-10T06:41:26.669000+00:00",
+        "DeletionTime": "2026-12-10T06:42:05.285000+00:00"
+    },
+    {
+        "StackName": "blog-gql-foundation-22110220",
+        "StackStatus": "CREATE_COMPLETE",
+        "CreationTime": "2026-12-10T06:39:00.260000+00:00",
+        "DeletionTime": null
+    }
+]
