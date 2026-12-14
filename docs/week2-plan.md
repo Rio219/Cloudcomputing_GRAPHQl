@@ -7,7 +7,7 @@ Triển khai hoàn chỉnh các **tính năng lõi** của Serverless GraphQL Bl
 
 ## 2. Danh sách công việc (theo đúng thứ tự thực hiện)
 
-### Phần 1 — Nguyễn Ngọc Thịnh (`24110338`) *(làm trước)*
+### Phần 1 — Nguyễn Ngọc Thịnh (`24110338`)
 | # | Công việc | File / Thành phần | Chi tiết kỹ thuật |
 |---|---|---|---|
 | 1.1 | Kết nối DynamoDB | `src/db/client.ts` | Cấu hình `DynamoDBDocumentClient` (hỗ trợ cả AWS thật và DynamoDB Local). |
@@ -17,7 +17,7 @@ Triển khai hoàn chỉnh các **tính năng lõi** của Serverless GraphQL Bl
 | 1.5 | Script seed dữ liệu | `scripts/seed.ts` | Tạo dữ liệu mẫu (50 users, 500 posts, 5000 comments) vào `BlogTable`. |
 | 1.6 | Unit Test | `tests/unit/*.test.ts` | Jest test cho `repo.ts`, `pagination.ts` (cursor, limit, batching). |
 
-### Phần 2 — Nguyễn Hoàng Việt Sang (`22110220` – Lead) *(làm sau, dựa trên `repo.ts` của Thịnh)*
+### Phần 2 — Nguyễn Hoàng Việt Sang (`22110220` – Lead)
 | # | Công việc | File / Thành phần | Chi tiết kỹ thuật |
 |---|---|---|---|
 | 2.1 | GraphQL Schema | `src/graphql/schema.graphql` | Định nghĩa `User`, `Post`, `Comment`, `PostConnection`, `PageInfo`, `Query` (`post`, `posts`, `user`), `Mutation` (`createPost`, `updatePost`, `deletePost`, `addComment`). |
