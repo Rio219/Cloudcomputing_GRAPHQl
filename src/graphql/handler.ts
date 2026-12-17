@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { ApolloServer } from '@apollo/server';
 import {
   ApolloServerPluginLandingPageLocalDefault,
@@ -12,8 +10,8 @@ import {
 import { createRepository } from '../db/repo';
 import { createLoaders } from './loaders';
 import { resolvers, type GraphQLContext } from './resolvers';
+import { typeDefs } from './schema';
 
-const typeDefs = readFileSync(join(__dirname, 'schema.graphql'), 'utf8');
 const isProd = process.env.STAGE === 'prod';
 
 const server = new ApolloServer<GraphQLContext>({

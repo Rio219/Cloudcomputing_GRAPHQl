@@ -20,7 +20,7 @@ export function createLoaders(repo: BlogRepository): GraphQLLoaders {
       })
     : new DataLoader<string, User | null>(
         async (ids) => Promise.all(ids.map((id) => repo.getUserById(id))),
-        { batch: false }
+        { batch: false, cache: false }
       );
 
   return { user };
