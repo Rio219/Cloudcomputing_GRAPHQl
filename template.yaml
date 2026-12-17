@@ -77,12 +77,6 @@ Resources:
             ApiId: !Ref BlogHttpApi
             Path: /health
             Method: GET
-        GraphqlSmokePost:
-          Type: HttpApi
-          Properties:
-            ApiId: !Ref BlogHttpApi
-            Path: /graphql
-            Method: POST
     Metadata:
       BuildMethod: esbuild
       BuildProperties:
@@ -96,6 +90,91 @@ Resources:
     Type: AWS::Logs::LogGroup
     Properties:
       LogGroupName: !Sub '/aws/lambda/${HelloFunction}'
+      RetentionInDays: 7
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectTag
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Environment
+          Value: !Ref Environment
+
+  GraphqlFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub 'blog-gql-graphql-${Environment}-${OwnerTag}'
+      Description: Apollo Server v4 GraphQL Lambda with DataLoader
+      CodeUri: .
+      Handler: src/graphql/handler.handler
+      Role: !Sub 'arn:aws:iam::${AWS::AccountId}:role/LabRole'
+      ReservedConcurrentExecutions: 5
+      Environment:
+        Variables:
+          DATALOADER_ENABLED: 'true'
+      Events:
+        GraphqlPost:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BlogHttpApi
+            Path: /graphql
+            Method: POST
+        GraphqlGet:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BlogHttpApi
+            Path: /graphql
+            Method: GET
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        Sourcemap: false
+        EntryPoints:
+          - src/graphql/handler.ts
+
+  GraphqlLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${GraphqlFunction}'
+      RetentionInDays: 7
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectTag
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Environment
+          Value: !Ref Environment
+
+  RestFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub 'blog-gql-rest-${Environment}-${OwnerTag}'
+      Description: Read-only REST baseline Lambda for GraphQL vs REST comparison
+      CodeUri: .
+      Handler: src/rest/handler.handler
+      Role: !Sub 'arn:aws:iam::${AWS::AccountId}:role/LabRole'
+      ReservedConcurrentExecutions: 5
+      Events:
+        RestGetProxy:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BlogHttpApi
+            Path: /rest/{proxy+}
+            Method: GET
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        Sourcemap: false
+        EntryPoints:
+          - src/rest/handler.ts
+
+  RestLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${RestFunction}'
       RetentionInDays: 7
       Tags:
         - Key: Project

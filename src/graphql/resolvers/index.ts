@@ -1,0 +1,64 @@
+import type {
+  AddCommentInput,
+  BlogRepository,
+  Comment,
+  CreatePostInput,
+  PaginationOptions,
+  Post,
+  UpdatePostInput,
+  User,
+} from '../../db/repo';
+import type { GraphQLLoaders } from '../loaders';
+
+export interface GraphQLContext {
+  repo: BlogRepository;
+  loaders: GraphQLLoaders;
+}
+
+export const resolvers = {
+  Query: {
+    post: (_: unknown, args: { id: string }, ctx: GraphQLContext) =>
+      ctx.repo.getPostById(args.id),
+
+    posts: (_: unknown, args: PaginationOptions, ctx: GraphQLContext) =>
+      ctx.repo.listPosts({ limit: args.limit, cursor: args.cursor }),
+
+    user: (_: unknown, args: { id: string }, ctx: GraphQLContext) =>
+      ctx.repo.getUserById(args.id),
+  },
+
+  Mutation: {
+    createPost: (_: unknown, args: { input: CreatePostInput }, ctx: GraphQLContext) =>
+      ctx.repo.createPost(args.input),
+
+    updatePost: (
+      _: unknown,
+      args: { id: string; input: UpdatePostInput },
+      ctx: GraphQLContext
+    ) => ctx.repo.updatePost(args.id, args.input),
+
+    deletePost: (_: unknown, args: { id: string }, ctx: GraphQLContext) =>
+      ctx.repo.deletePost(args.id),
+
+    addComment: (_: unknown, args: { input: AddCommentInput }, ctx: GraphQLContext) =>
+      ctx.repo.addComment(args.input),
+  },
+
+  Post: {
+    author: (post: Post, _: unknown, ctx: GraphQLContext) =>
+      ctx.loaders.user.load(post.authorId),
+
+    comments: (post: Post, args: PaginationOptions, ctx: GraphQLContext) =>
+      ctx.repo.listCommentsByPost(post.id, { limit: args.limit, cursor: args.cursor }),
+  },
+
+  Comment: {
+    author: (comment: Comment, _: unknown, ctx: GraphQLContext) =>
+      ctx.loaders.user.load(comment.authorId),
+  },
+
+  User: {
+    posts: (user: User, args: PaginationOptions, ctx: GraphQLContext) =>
+      ctx.repo.listPostsByAuthor(user.id, { limit: args.limit, cursor: args.cursor }),
+  },
+};
