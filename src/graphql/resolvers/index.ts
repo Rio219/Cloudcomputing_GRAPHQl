@@ -10,9 +10,13 @@ import type {
 } from '../../db/repo';
 import type { GraphQLLoaders } from '../loaders';
 
+import { GraphQLError } from 'graphql';
+import { requireUserId } from '../../lib/auth';
+
 export interface GraphQLContext {
   repo: BlogRepository;
   loaders: GraphQLLoaders;
+  userId?: string | null;
 }
 
 export const resolvers = {
@@ -28,20 +32,37 @@ export const resolvers = {
   },
 
   Mutation: {
-    createPost: (_: unknown, args: { input: CreatePostInput }, ctx: GraphQLContext) =>
-      ctx.repo.createPost(args.input),
+    createPost: (_: unknown, args: { input: CreatePostInput }, ctx: GraphQLContext) => {
+      const userId = requireUserId(ctx.userId);
+      return ctx.repo.createPost({ ...args.input, authorId: userId });
+    },
 
-    updatePost: (
+    updatePost: async (
       _: unknown,
       args: { id: string; input: UpdatePostInput },
       ctx: GraphQLContext
-    ) => ctx.repo.updatePost(args.id, args.input),
+    ) => {
+      const userId = requireUserId(ctx.userId);
+      const existing = await ctx.repo.getPostById(args.id);
+      if (existing && existing.authorId !== userId) {
+        throw new GraphQLError('Forbidden', { extensions: { code: 'FORBIDDEN' } });
+      }
+      return ctx.repo.updatePost(args.id, args.input);
+    },
 
-    deletePost: (_: unknown, args: { id: string }, ctx: GraphQLContext) =>
-      ctx.repo.deletePost(args.id),
+    deletePost: async (_: unknown, args: { id: string }, ctx: GraphQLContext) => {
+      const userId = requireUserId(ctx.userId);
+      const existing = await ctx.repo.getPostById(args.id);
+      if (existing && existing.authorId !== userId) {
+        throw new GraphQLError('Forbidden', { extensions: { code: 'FORBIDDEN' } });
+      }
+      return ctx.repo.deletePost(args.id);
+    },
 
-    addComment: (_: unknown, args: { input: AddCommentInput }, ctx: GraphQLContext) =>
-      ctx.repo.addComment(args.input),
+    addComment: (_: unknown, args: { input: AddCommentInput }, ctx: GraphQLContext) => {
+      const userId = requireUserId(ctx.userId);
+      return ctx.repo.addComment({ ...args.input, authorId: userId });
+    },
   },
 
   Post: {

@@ -7,7 +7,9 @@ import {
   handlers,
   startServerAndCreateLambdaHandler,
 } from '@as-integrations/aws-lambda';
+import depthLimit from 'graphql-depth-limit';
 import { createRepository } from '../db/repo';
+import { verifyBearerToken } from '../lib/auth';
 import { createLoaders } from './loaders';
 import { resolvers, type GraphQLContext } from './resolvers';
 import { typeDefs } from './schema';
@@ -18,6 +20,7 @@ const server = new ApolloServer<GraphQLContext>({
   typeDefs,
   resolvers,
   introspection: !isProd,
+  validationRules: [depthLimit(5)],
   plugins: [
     isProd
       ? ApolloServerPluginLandingPageProductionDefault({ footer: false })
@@ -29,10 +32,13 @@ export const handler = startServerAndCreateLambdaHandler(
   server,
   handlers.createAPIGatewayProxyEventV2RequestHandler(),
   {
-    context: async () => {
+    context: async ({ event }) => {
       const repo = createRepository();
       const loaders = createLoaders(repo);
-      return { repo, loaders };
+      const authHeader =
+        event.headers?.authorization ?? event.headers?.Authorization;
+      const userId = await verifyBearerToken(authHeader);
+      return { repo, loaders, userId };
     },
   }
 );
