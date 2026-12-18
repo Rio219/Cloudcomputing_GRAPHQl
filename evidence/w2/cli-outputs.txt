@@ -1,0 +1,76 @@
+=== 1. GraphQL Query (posts + author + comments.author + pagination) ===
+
+=== 2. REST Baseline (GET /rest/posts?limit=2) ===
+{
+    "items": [
+        {
+            "id": "post-0500",
+            "title": "Comparing Payload Efficiency in Serverless GraphQL Blogs (#500)",
+            "content": "Article #500 by user-050. Covers DynamoDB single-table modeling, Relay cursor pagination, and DataLoader batching in Serverless GraphQL Blog API.",
+            "authorId": "user-050",
+            "tags": [
+                "api-gateway",
+                "aws-lambda",
+                "nodejs"
+            ],
+            "published": true,
+            "createdAt": "2026-12-01T09:20:00.000Z",
+            "updatedAt": "2026-12-01T09:20:00.000Z"
+        },
+        {
+            "id": "post-0499",
+            "title": "Deploying Production Micro-Backends on Serverless GraphQL Blogs (#499)",
+            "content": "Article #499 by user-049. Covers DynamoDB single-table modeling, Relay cursor pagination, and DataLoader batching in Serverless GraphQL Blog API.",
+            "authorId": "user-049",
+            "tags": [
+                "dataloader",
+                "serverless",
+                "apollo-server"
+            ],
+            "published": true,
+            "createdAt": "2026-12-01T09:19:00.000Z",
+            "updatedAt": "2026-12-01T09:19:00.000Z"
+        }
+    ],
+    "edges": [
+        {
+            "node": {
+                "id": "post-0500",
+                "title": "Comparing Payload Efficiency in Serverless GraphQL Blogs (#500)",
+                "content": "Article #500 by user-050. Covers DynamoDB single-table modeling, Relay cursor pagination, and DataLoader batching in Serverless GraphQL Blog API.",
+                "authorId": "user-050",
+                "tags": [
+                    "api-gateway",
+                    "aws-lambda",
+                    "nodejs"
+                ],
+                "published": true,
+                "createdAt": "2026-12-01T09:20:00.000Z",
+                "updatedAt": "2026-12-01T09:20:00.000Z"
+            },
+            "cursor": "eyJQSyI6IlBPU1QjcG9zdC0wNTAwIiwiU0siOiJNRVRBIiwiR1NJMVBLIjoiUE9TVFMiLCJHU0kxU0siOiIyMDI2LTEyLTAxVDA5OjIwOjAwLjAwMFoifQ"
+        },
+        {
+            "node": {
+                "id": "post-0499",
+                "title": "Deploying Production Micro-Backends on Serverless GraphQL Blogs (#499)",
+                "content": "Article #499 by user-049. Covers DynamoDB single-table modeling, Relay cursor pagination, and DataLoader batching in Serverless GraphQL Blog API.",
+                "authorId": "user-049",
+                "tags": [
+                    "dataloader",
+                    "serverless",
+                    "apollo-server"
+                ],
+                "published": true,
+                "createdAt": "2026-12-01T09:19:00.000Z",
+                "updatedAt": "2026-12-01T09:19:00.000Z"
+            },
+            "cursor": "eyJQSyI6IlBPU1QjcG9zdC0wNDk5IiwiU0siOiJNRVRBIiwiR1NJMVBLIjoiUE9TVFMiLCJHU0kxU0siOiIyMDI2LTEyLTAxVDA5OjE5OjAwLjAwMFoifQ"
+        }
+    ],
+    "pageInfo": {
+        "hasNextPage": true,
+        "endCursor": "eyJTSyI6Ik1FVEEiLCJQSyI6IlBPU1QjcG9zdC0wNDk5IiwiR1NJMVNLIjoiMjAyNi0xMi0wMVQwOToxOTowMC4wMDBaIiwiR1NJMVBLIjoiUE9TVFMifQ"
+    },
+    "count": 2
+}
