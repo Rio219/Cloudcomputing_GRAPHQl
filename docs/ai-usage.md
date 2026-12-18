@@ -9,5 +9,5 @@
 
 | Student | Main responsibilities | Total hours (to date) |
 |---|---|---:|
-| `<SV1_NAME>` (`22110220`) | Architecture, GraphQL core / DataLoader / Auth, SAM templates | 8.5 |
-| `<SV2_NAME>` (`24110338`) | Infra verification, REST baseline, Testing, CloudWatch & k6 benchmark | 8.0 |
+| `Nguyễn Hoàng Việt Sang` (`22110220`) | Architecture, GraphQL core / DataLoader / Auth, SAM templates | 8.5 |
+| `Nguyễn Ngọc Thịnh` (`24110338`) | Infra verification, REST baseline, Testing, CloudWatch & k6 benchmark | 8.0 |
