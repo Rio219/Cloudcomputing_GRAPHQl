@@ -72,4 +72,5 @@ jobs:
       - name: Validate SAM template (--lint)
         env:
           AWS_DEFAULT_REGION: us-east-1
+          SAM_CLI_TELEMETRY: '0'
         run: sam validate --template-file template.yaml --region us-east-1 --lint
