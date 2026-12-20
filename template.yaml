@@ -221,6 +221,227 @@ Resources:
         - Key: Environment
           Value: !Ref Environment
 
+  BlogMonitoringDashboard:
+    Type: AWS::CloudWatch::Dashboard
+    Properties:
+      DashboardName: !Sub 'blog-gql-dashboard-${Environment}-${OwnerTag}'
+      DashboardBody: !Sub |
+        {
+          "widgets": [
+            {
+              "type": "metric",
+              "x": 0,
+              "y": 0,
+              "width": 12,
+              "height": 6,
+              "properties": {
+                "title": "Lambda Invocations (GraphQL vs REST)",
+                "region": "${AWS::Region}",
+                "view": "timeSeries",
+                "stacked": false,
+                "stat": "Sum",
+                "period": 60,
+                "metrics": [
+                  [ "AWS/Lambda", "Invocations", "FunctionName", "${GraphqlFunction}", { "label": "GraphQL Invocations" } ],
+                  [ "AWS/Lambda", "Invocations", "FunctionName", "${RestFunction}", { "label": "REST Invocations" } ]
+                ]
+              }
+            },
+            {
+              "type": "metric",
+              "x": 12,
+              "y": 0,
+              "width": 12,
+              "height": 6,
+              "properties": {
+                "title": "Lambda Duration (p50 & p95)",
+                "region": "${AWS::Region}",
+                "view": "timeSeries",
+                "stacked": false,
+                "period": 60,
+                "metrics": [
+                  [ "AWS/Lambda", "Duration", "FunctionName", "${GraphqlFunction}", { "stat": "p50", "label": "GraphQL p50 (ms)" } ],
+                  [ "AWS/Lambda", "Duration", "FunctionName", "${GraphqlFunction}", { "stat": "p95", "label": "GraphQL p95 (ms)" } ],
+                  [ "AWS/Lambda", "Duration", "FunctionName", "${RestFunction}", { "stat": "p50", "label": "REST p50 (ms)" } ],
+                  [ "AWS/Lambda", "Duration", "FunctionName", "${RestFunction}", { "stat": "p95", "label": "REST p95 (ms)" } ]
+                ]
+              }
+            },
+            {
+              "type": "metric",
+              "x": 0,
+              "y": 6,
+              "width": 12,
+              "height": 6,
+              "properties": {
+                "title": "Lambda Errors (GraphQL & REST)",
+                "region": "${AWS::Region}",
+                "view": "timeSeries",
+                "stacked": false,
+                "stat": "Sum",
+                "period": 300,
+                "metrics": [
+                  [ "AWS/Lambda", "Errors", "FunctionName", "${GraphqlFunction}", { "label": "GraphQL Errors" } ],
+                  [ "AWS/Lambda", "Errors", "FunctionName", "${RestFunction}", { "label": "REST Errors" } ]
+                ]
+              }
+            },
+            {
+              "type": "metric",
+              "x": 12,
+              "y": 6,
+              "width": 12,
+              "height": 6,
+              "properties": {
+                "title": "DynamoDBCalls per Invocation (EMF — DataLoader ON vs OFF)",
+                "region": "${AWS::Region}",
+                "view": "timeSeries",
+                "stacked": false,
+                "stat": "Average",
+                "period": 60,
+                "metrics": [
+                  [ "BlogGraphQL/API", "DynamoDBCalls", "ApiType", "GraphQL", "DataLoaderEnabled", "true", { "label": "GraphQL (DataLoader ON)" } ],
+                  [ "BlogGraphQL/API", "DynamoDBCalls", "ApiType", "GraphQL", "DataLoaderEnabled", "false", { "label": "GraphQL (DataLoader OFF)" } ],
+                  [ "BlogGraphQL/API", "DynamoDBCalls", "ApiType", "REST", "DataLoaderEnabled", "true", { "label": "REST Baseline" } ]
+                ]
+              }
+            },
+            {
+              "type": "metric",
+              "x": 0,
+              "y": 12,
+              "width": 12,
+              "height": 6,
+              "properties": {
+                "title": "API Gateway Requests & Latency (HTTP API)",
+                "region": "${AWS::Region}",
+                "view": "timeSeries",
+                "stacked": false,
+                "period": 60,
+                "metrics": [
+                  [ "AWS/ApiGateway", "Count", "ApiId", "${BlogHttpApi}", { "stat": "Sum", "label": "HTTP API Count" } ],
+                  [ "AWS/ApiGateway", "Latency", "ApiId", "${BlogHttpApi}", { "stat": "p95", "label": "HTTP API p95 Latency (ms)" } ]
+                ]
+              }
+            },
+            {
+              "type": "metric",
+              "x": 12,
+              "y": 12,
+              "width": 12,
+              "height": 6,
+              "properties": {
+                "title": "DynamoDB Table Consumed Capacity (BlogTable)",
+                "region": "${AWS::Region}",
+                "view": "timeSeries",
+                "stacked": false,
+                "stat": "Sum",
+                "period": 60,
+                "metrics": [
+                  [ "AWS/DynamoDB", "ConsumedReadCapacityUnits", "TableName", "${BlogTable}", { "label": "Read Capacity Units" } ],
+                  [ "AWS/DynamoDB", "ConsumedWriteCapacityUnits", "TableName", "${BlogTable}", { "label": "Write Capacity Units" } ]
+                ]
+              }
+            }
+          ]
+        }
+
+  GraphqlErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub 'blog-gql-graphql-errors-${Environment}-${OwnerTag}'
+      AlarmDescription: Triggers when GraphqlFunction Lambda Errors exceed 5 within 5 minutes
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref GraphqlFunction
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 5
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectTag
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Environment
+          Value: !Ref Environment
+
+  GraphqlDurationP95Alarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub 'blog-gql-graphql-duration-p95-${Environment}-${OwnerTag}'
+      AlarmDescription: Triggers when GraphqlFunction Lambda Duration p95 exceeds 3000ms
+      Namespace: AWS/Lambda
+      MetricName: Duration
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref GraphqlFunction
+      ExtendedStatistic: p95
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 3000
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectTag
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Environment
+          Value: !Ref Environment
+
+  RestErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub 'blog-gql-rest-errors-${Environment}-${OwnerTag}'
+      AlarmDescription: Triggers when RestFunction Lambda Errors exceed 5 within 5 minutes
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref RestFunction
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 5
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectTag
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Environment
+          Value: !Ref Environment
+
+  RestDurationP95Alarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub 'blog-gql-rest-duration-p95-${Environment}-${OwnerTag}'
+      AlarmDescription: Triggers when RestFunction Lambda Duration p95 exceeds 3000ms
+      Namespace: AWS/Lambda
+      MetricName: Duration
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref RestFunction
+      ExtendedStatistic: p95
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 3000
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectTag
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Environment
+          Value: !Ref Environment
+
 Outputs:
   ApiBaseUrl:
     Description: Base URL of the HTTP API Gateway stage
@@ -229,11 +450,17 @@ Outputs:
     Description: Week 1 health check endpoint
     Value: !Sub 'https://${BlogHttpApi}.execute-api.${AWS::Region}.amazonaws.com/${Environment}/health'
   GraphqlUrl:
-    Description: GraphQL endpoint (Week 1 smoke placeholder; Apollo Server in Week 2)
+    Description: GraphQL endpoint (Apollo Server on Lambda)
     Value: !Sub 'https://${BlogHttpApi}.execute-api.${AWS::Region}.amazonaws.com/${Environment}/graphql'
+  RestPostsUrl:
+    Description: REST baseline posts endpoint
+    Value: !Sub 'https://${BlogHttpApi}.execute-api.${AWS::Region}.amazonaws.com/${Environment}/rest/posts'
   BlogTableName:
     Description: DynamoDB Single-Table name
     Value: !Ref BlogTable
+  DashboardName:
+    Description: CloudWatch Monitoring Dashboard name
+    Value: !Ref BlogMonitoringDashboard
   HelloFunctionArn:
     Description: Lambda function ARN
     Value: !GetAtt HelloFunction.Arn

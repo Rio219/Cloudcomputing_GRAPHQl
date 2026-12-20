@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - 'feat/*'
+  pull_request:
+    branches:
+      - main
+      - 'feat/*'
+
+jobs:
+  ci:
+    name: Typecheck, Tests & SAM Validate
+    runs-on: ubuntu-latest
+
+    services:
+      dynamodb-local:
+        image: amazon/dynamodb-local:latest
+        ports:
+          - 8000:8000
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Wait for DynamoDB Local
+        run: |
+          for i in $(seq 1 30); do
+            if curl -s http://localhost:8000 >/dev/null 2>&1; then
+              echo "DynamoDB Local is ready."
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "DynamoDB Local failed to start in time."
+          exit 1
+
+      - name: Run integration tests against DynamoDB Local
+        env:
+          DYNAMODB_ENDPOINT: http://localhost:8000
+          AWS_REGION: us-east-1
+          AWS_ACCESS_KEY_ID: local
+          AWS_SECRET_ACCESS_KEY: local
+          JWT_SECRET: ci-integration-test-secret
+        run: npm run test:integration
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Setup AWS SAM CLI
+        uses: aws-actions/setup-sam@v2
+
+      - name: Validate SAM template (--lint)
+        env:
+          AWS_DEFAULT_REGION: us-east-1
+        run: sam validate --template-file template.yaml --region us-east-1 --lint

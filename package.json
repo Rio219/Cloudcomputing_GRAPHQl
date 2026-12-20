@@ -6,6 +6,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "jest",
+    "test:integration": "jest --config jest.integration.config.cjs --runInBand",
     "seed": "tsx scripts/seed.ts",
     "build": "sam build",
     "validate": "sam validate --lint"
