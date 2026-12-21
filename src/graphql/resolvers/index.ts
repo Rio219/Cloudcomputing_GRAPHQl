@@ -17,6 +17,8 @@ export interface GraphQLContext {
   repo: BlogRepository;
   loaders: GraphQLLoaders;
   userId?: string | null;
+  startedAt?: number;
+  getDynamoCalls?: () => number;
 }
 
 export const resolvers = {

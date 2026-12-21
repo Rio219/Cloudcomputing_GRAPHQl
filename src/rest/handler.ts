@@ -1,5 +1,6 @@
 import type { APIGatewayProxyEventV2, APIGatewayProxyStructuredResultV2 } from 'aws-lambda';
-import { BlogRepository, createRepository } from '../db/repo';
+import { BlogRepository, createRepository, type BlogRepositoryOptions } from '../db/repo';
+import { emitEmfMetric } from '../lib/emf';
 import { InvalidCursorError, normalizeLimit } from '../lib/pagination';
 
 const JSON_HEADERS: Record<string, string> = {
@@ -47,7 +48,10 @@ function parseLimitParam(rawLimit?: string): number | undefined {
   return normalizeLimit(value);
 }
 
-export function createRestHandler(repoOverride?: BlogRepository) {
+export function createRestHandler(
+  repoOverride?: BlogRepository,
+  repoOptions?: BlogRepositoryOptions
+) {
   return async (event: APIGatewayProxyEventV2): Promise<APIGatewayProxyStructuredResultV2> => {
     const startedAt = Date.now();
     const method = (event.requestContext?.http?.method || 'GET').toUpperCase();
@@ -59,11 +63,14 @@ export function createRestHandler(repoOverride?: BlogRepository) {
     const repo =
       repoOverride ??
       createRepository({
-        onDynamoCall: () => {
+        ...(repoOptions ?? {}),
+        onDynamoCall: (op) => {
           dynamoCalls += 1;
+          repoOptions?.onDynamoCall?.(op);
         },
       });
 
+    let operationName = `${method} ${path}`;
     let response: APIGatewayProxyStructuredResultV2;
 
     try {
@@ -73,6 +80,7 @@ export function createRestHandler(repoOverride?: BlogRepository) {
           message: 'REST baseline is read-only; only GET is supported',
         });
       } else if (path === '/rest/posts') {
+        operationName = 'GET /rest/posts';
         // GET /rest/posts?limit=20&cursor=...
         const limit = parseLimitParam(query.limit);
         const connection = await repo.listPosts({ limit, cursor: query.cursor });
@@ -88,6 +96,7 @@ export function createRestHandler(repoOverride?: BlogRepository) {
         const userByIdMatch = /^\/rest\/users\/([^/]+)$/.exec(path);
 
         if (postCommentsMatch) {
+          operationName = 'GET /rest/posts/{id}/comments';
           // GET /rest/posts/{id}/comments?limit=20&cursor=...
           const postId = decodeURIComponent(postCommentsMatch[1]);
           const limit = parseLimitParam(query.limit);
@@ -103,6 +112,7 @@ export function createRestHandler(repoOverride?: BlogRepository) {
             count: connection.edges.length,
           });
         } else if (postByIdMatch) {
+          operationName = 'GET /rest/posts/{id}';
           // GET /rest/posts/{id}
           const postId = decodeURIComponent(postByIdMatch[1]);
           const post = await repo.getPostById(postId);
@@ -110,6 +120,7 @@ export function createRestHandler(repoOverride?: BlogRepository) {
             ? jsonResponse(200, post)
             : jsonResponse(404, { error: 'NotFound', message: `Post "${postId}" not found` });
         } else if (userByIdMatch) {
+          operationName = 'GET /rest/users/{id}';
           // GET /rest/users/{id}
           const userId = decodeURIComponent(userByIdMatch[1]);
           const user = await repo.getUserById(userId);
@@ -153,19 +164,23 @@ export function createRestHandler(repoOverride?: BlogRepository) {
     }
 
     const durationMs = Date.now() - startedAt;
-    console.log(
-      JSON.stringify({
+    emitEmfMetric({
+      operationName,
+      apiType: 'REST',
+      // REST does not use DataLoader; keep constant true so the Dashboard REST baseline series stays visible when DATALOADER_ENABLED=false
+      dataLoaderEnabled: true,
+      latencyMs: durationMs,
+      dynamoDbCalls: dynamoCalls,
+      extra: {
         level: 'INFO',
         event: 'rest_baseline_request',
         stage: stage || 'dev',
         method,
         path,
         statusCode: response.statusCode,
-        dynamoCalls,
-        durationMs,
         timestamp: new Date().toISOString(),
-      })
-    );
+      },
+    });
 
     return response;
   };
