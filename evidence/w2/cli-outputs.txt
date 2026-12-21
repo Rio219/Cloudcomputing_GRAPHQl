@@ -1,4 +1,55 @@
-=== 1. GraphQL Query (posts + author + comments.author + pagination) ===
+=== 1. GraphQL Query (posts + author + pagination, sample 2 of 10 edges) ===
+{
+  "data": {
+    "posts": {
+      "edges": [
+        {
+          "cursor": "eyJQSyI6IlBPU1QjcG9zdC0wNTAwIiwiU0siOiJNRVRBIiwiR1NJMVBLIjoiUE9TVFMiLCJHU0kxU0siOiIyMDI2LTEyLTAxVDA5OjIwOjAwLjAwMFoifQ",
+          "node": {
+            "id": "post-0500",
+            "title": "Comparing Payload Efficiency in Serverless GraphQL Blogs (#500)",
+            "author": {
+              "id": "user-050",
+              "name": "Author 050"
+            }
+          }
+        },
+        {
+          "cursor": "eyJQSyI6IlBPU1QjcG9zdC0wNDk5IiwiU0siOiJNRVRBIiwiR1NJMVBLIjoiUE9TVFMiLCJHU0kxU0siOiIyMDI2LTEyLTAxVDA5OjE5OjAwLjAwMFoifQ",
+          "node": {
+            "id": "post-0499",
+            "title": "Deploying Production Micro-Backends on Serverless GraphQL Blogs (#499)",
+            "author": {
+              "id": "user-049",
+              "name": "Author 049"
+            }
+          }
+        }
+      ],
+      "pageInfo": {
+        "hasNextPage": true,
+        "endCursor": "eyJTSyI6Ik1FVEEiLCJHU0kxU0siOiIyMDI2LTEyLTAxVDA5OjExOjAwLjAwMFoiLCJHU0kxUEsiOiJQT1NUUyIsIlBLIjoiUE9TVCNwb3N0LTA0OTEifQ"
+      }
+    }
+  }
+}
+
+=== 1b. GraphQL Mutation (createPost with valid JWT sub=user-001) ===
+{
+  "data": {
+    "createPost": {
+      "id": "32a7e9e3-cd7f-494f-ac45-eab84942787c",
+      "title": "Week 3 Live Verification Post",
+      "authorId": "user-001",
+      "tags": [
+        "week3",
+        "jwt"
+      ],
+      "published": true,
+      "createdAt": "2026-12-21T19:18:33.706Z"
+    }
+  }
+}
 
 === 2. REST Baseline (GET /rest/posts?limit=2) ===
 {

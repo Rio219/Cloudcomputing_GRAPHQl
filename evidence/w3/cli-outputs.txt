@@ -1,0 +1,22 @@
+=== AWS Environment ===
+Account: 165924986999
+Region: us-east-1
+Stack: blog-gql-app-dev-22110220
+GraphQL URL: https://hp3e9wn8y6.execute-api.us-east-1.amazonaws.com/dev/graphql
+REST URL: https://hp3e9wn8y6.execute-api.us-east-1.amazonaws.com/dev/rest/posts
+Dashboard: blog-gql-dashboard-dev-22110220
+Timestamp (UTC): 2026-12-21T19:18Z
+
+=== 1. CloudWatch EMF Logs — DataLoader ON vs OFF (FeedWithAuthors, limit=10) ===
+{"ts":"2026-12-21T19:18:45.712Z","op":"FeedWithAuthors","api":"GraphQL","dl":"true","ddbCalls":2,"latencyMs":70,"hasErrors":false}
+{"ts":"2026-12-21T19:18:46.560Z","op":"FeedWithAuthors","api":"GraphQL","dl":"true","ddbCalls":2,"latencyMs":47,"hasErrors":false}
+{"ts":"2026-12-21T19:18:52.452Z","op":"FeedWithAuthors","api":"GraphQL","dl":"false","ddbCalls":11,"latencyMs":660,"hasErrors":false}
+
+Comparison:
+- DATALOADER_ENABLED=true  -> 2 DynamoDB calls (1 Query + 1 BatchGetItem), 47 ms (warm)
+- DATALOADER_ENABLED=false -> 11 DynamoDB calls (1 Query + 10 GetItem N+1), 660 ms
+
+=== 2. Security Tests (JWT Auth & depthLimit(5)) ===
+- Mutation without JWT:   DynamoDBCalls=0, hasErrors=true, code=UNAUTHENTICATED ("Authentication required")
+- Mutation with JWT:      DynamoDBCalls=1, hasErrors=false, authorId derived from JWT sub="user-001"
+- Query depth > 5:        HTTP 400, DynamoDBCalls=0, hasErrors=true, code=GRAPHQL_VALIDATION_FAILED ("'TooDeep' exceeds maximum operation depth of 5")
