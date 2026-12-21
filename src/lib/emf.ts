@@ -36,6 +36,12 @@ export function isDataLoaderEnabled(): boolean {
   return process.env.DATALOADER_ENABLED !== 'false';
 }
 
+function stripGraphqlComments(query: string): string {
+  return query.replace(/"""[\s\S]*?"""|"(?:\\.|[^"\\\r\n])*"|#[^\r\n]*/g, (match) =>
+    match.startsWith('#') ? '' : match
+  );
+}
+
 /**
  * Infers a stable GraphQL operation name for EMF dimensions even for anonymous queries.
  */
@@ -49,11 +55,12 @@ export function inferGraphqlOperationName(
   if (!query) {
     return 'Anonymous';
   }
-  const namedOp = /\b(?:query|mutation|subscription)\s+([A-Za-z_][A-Za-z0-9_]*)/.exec(query);
+  const cleanedQuery = stripGraphqlComments(query);
+  const namedOp = /\b(?:query|mutation|subscription)\s+([A-Za-z_][A-Za-z0-9_]*)/.exec(cleanedQuery);
   if (namedOp?.[1]) {
     return namedOp[1];
   }
-  const firstField = /\{\s*([A-Za-z_][A-Za-z0-9_]*)/.exec(query);
+  const firstField = /\{\s*([A-Za-z_][A-Za-z0-9_]*)/.exec(cleanedQuery);
   if (firstField?.[1]) {
     return firstField[1];
   }

@@ -1,6 +1,6 @@
 import type { APIGatewayProxyEventV2, APIGatewayProxyStructuredResultV2 } from 'aws-lambda';
 import { BlogRepository, createRepository, type BlogRepositoryOptions } from '../db/repo';
-import { emitEmfMetric, isDataLoaderEnabled } from '../lib/emf';
+import { emitEmfMetric } from '../lib/emf';
 import { InvalidCursorError, normalizeLimit } from '../lib/pagination';
 
 const JSON_HEADERS: Record<string, string> = {
@@ -167,7 +167,8 @@ export function createRestHandler(
     emitEmfMetric({
       operationName,
       apiType: 'REST',
-      dataLoaderEnabled: isDataLoaderEnabled(),
+      // REST does not use DataLoader; keep constant true so the Dashboard REST baseline series stays visible when DATALOADER_ENABLED=false
+      dataLoaderEnabled: true,
       latencyMs: durationMs,
       dynamoDbCalls: dynamoCalls,
       extra: {
@@ -177,8 +178,6 @@ export function createRestHandler(
         method,
         path,
         statusCode: response.statusCode,
-        dynamoCalls,
-        durationMs,
         timestamp: new Date().toISOString(),
       },
     });

@@ -52,6 +52,12 @@ describe('CloudWatch EMF Metrics & Logs', () => {
     expect(inferGraphqlOperationName('query { posts(limit: 5) { edges { node { id } } } }')).toBe(
       'posts'
     );
+    expect(
+      inferGraphqlOperationName('query { # leading comment\n  posts { id } }')
+    ).toBe('posts');
+    expect(
+      inferGraphqlOperationName('query($tag: String = "#news") { posts(tag: $tag) { id } }')
+    ).toBe('posts');
     expect(inferGraphqlOperationName(undefined)).toBe('Anonymous');
   });
 
@@ -176,7 +182,9 @@ describe('CloudWatch EMF Metrics & Logs', () => {
     expect((logged[0].DynamoDBCalls as number)).toBeLessThan(logged[1].DynamoDBCalls as number);
   });
 
-  it('REST handler emits CloudWatch EMF JSON with ApiType=REST', async () => {
+  it('REST handler emits CloudWatch EMF JSON with ApiType=REST, fixed DataLoaderEnabled=true, and no duplicate metric fields', async () => {
+    process.env.DATALOADER_ENABLED = 'false';
+
     const logged: Record<string, unknown>[] = [];
     jest.spyOn(console, 'log').mockImplementation((msg: unknown) => {
       if (typeof msg === 'string' && msg.startsWith('{')) {
@@ -203,7 +211,10 @@ describe('CloudWatch EMF Metrics & Logs', () => {
     expect(logged[0]).toMatchObject({
       OperationName: 'GET /rest/posts',
       ApiType: 'REST',
+      DataLoaderEnabled: 'true',
     });
+    expect(logged[0]).not.toHaveProperty('durationMs');
+    expect(logged[0]).not.toHaveProperty('dynamoCalls');
     expect((logged[0]._aws as { CloudWatchMetrics: Array<{ Namespace: string }> }).CloudWatchMetrics[0].Namespace).toBe(
       EMF_NAMESPACE
     );
