@@ -2,19 +2,6 @@
 
 **Goal Tuần 4:** Hoàn tất kiểm thử tổng thể và thực nghiệm nghiên cứu **GraphQL vs REST** trên AWS Serverless (đủ câu hỏi nghiên cứu, phương pháp, số liệu đo thật và so sánh), tối ưu chi phí, dọn sạch toàn bộ tài nguyên AWS về `$0`, đồng bộ tài liệu/sơ đồ kiến trúc, hoàn thiện báo cáo tổng kết và quay video demo (≤ 10 phút) sẵn sàng cho **Phản biện (04/01/2027)** và **Hội đồng (12/01/2027)**.
 
-**Mốc thời gian:**
-- **26/12 – 29/12:** Triển khai benchmark, chạy thực nghiệm live AWS, tối ưu bộ nhớ Lambda & dọn dẹp tài nguyên.
-- **30/12 – 31/12:** Đồng bộ báo cáo tổng kết, `docs/ai-usage.md`, worklog Tuần 4, sơ đồ kiến trúc và quay video demo (≤ 10 phút).
-- **01/01/2027:** Tag `week4-checkpoint`, nộp báo cáo Tuần 4 + gói bàn giao cuối đợt lên hệ thống.
-
-**Ràng buộc bắt buộc (AWS Learner Lab & Nhận xét GVHD Tuần 3):**
-- Region: `us-east-1`; IAM: chỉ dùng `LabRole` (không tạo IAM user/role).
-- Không dùng AWS AppSync; xác thực bằng JWT tự cấu hình (`src/lib/auth.ts`).
-- Concurrency Lambda giới hạn (`ReservedConcurrentExecutions: 5` mỗi function) → load test giới hạn mức **1 / 5 / 10 VUs** (hoặc gửi tuần tự / song song có kiểm soát).
-- Tag đầy đủ `Project=serverless-graphql-blog`, `Owner=22110220`, `Environment=dev`.
-- Xóa sạch toàn bộ stack (`make destroy-all`) sau khi hoàn tất đo đạc và chụp minh chứng.
-- **Lưu ý chấm điểm Tuần 4 từ GVHD:** Cả **Sang (`22110220`)** và **Thịnh (`24110338`)** đều phải có commit có ngày nằm rõ trong khung **26/12/2026 – 01/01/2027**, hoàn tất benchmark đủ 4 chỉ số (số request, kích thước payload, latency p50/p95, cold/warm start) và gắn tag `week4-checkpoint`.
-
 ---
 
 ## 1. Câu hỏi nghiên cứu & Thiết kế thực nghiệm (Research Foundation)
