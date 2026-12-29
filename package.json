@@ -8,6 +8,7 @@
     "test": "jest",
     "test:integration": "jest --config jest.integration.config.cjs --runInBand",
     "seed": "tsx scripts/seed.ts",
+    "benchmark": "tsx scripts/benchmark.ts",
     "build": "sam build",
     "validate": "sam validate --lint"
   },
