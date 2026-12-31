@@ -13,7 +13,7 @@
 | Thành viên | MSSV | Vai trò | Số giờ | Phần việc & Commit |
 | :--- | :--- | :--- | :---: | :--- |
 | Nguyễn Ngọc Thịnh | 24110338 | Benchmark Suite, Visualization, Cost Analysis & Tests | 9.0 giờ | Xây dựng module thống kê & định giá Lambda ARM64 (`src/lib/benchmark-stats.ts`), script HTTP benchmark thuần (`scripts/benchmark.ts` + `npm run benchmark`), wrapper chạy live AWS ép cold start thật & sweep 256/512 MB + kéo CloudWatch EMF (`scripts/run-live-benchmark.sh`), script vẽ ≥ 3 biểu đồ PNG (`scripts/plot_benchmark.py`), báo cáo thực nghiệm & phân tích trade-off/giải pháp thay thế (`docs/benchmark-report.md`), unit/local-HTTP tests (`tests/unit/benchmark.test.ts`), cập nhật `docs/worklog/week4.md` và `docs/ai-usage.md` trên nhánh `feat/week4-benchmark-cost`. |
-| Nguyễn Hoàng Việt Sang | 22110220 | Lead / Live AWS Run, Cleanup, Final Report & Demo Video | _TBD_ | Review & merge PR `feat/week4-benchmark-cost`, chạy benchmark live AWS + sweep 256/512 MB + chụp ảnh Console & chi phí cuối đợt, dọn sạch tài nguyên `make destroy-all` + `evidence/w4/cleanup-verification.txt`, đồng bộ `docs/design.md` & `docs/architecture-final.{drawio,png}`, biên soạn báo cáo tổng kết, quay video demo (≤ 10 phút), gắn tag `week4-checkpoint`. |
+| Nguyễn Hoàng Việt Sang | 22110220 | Lead / Live AWS Run, Benchmark Evidence, Docs Sync | 9.0 giờ | Lập & cập nhật `docs/plans/week4-plan.md` (`39a0105`), review & merge PR #5 (`b8c477f`), deploy live AWS (`us-east-1`), seed 5.550 items, chạy trọn bộ `scripts/run-live-benchmark.sh` (698 task records, cold/warm, DL ON/OFF, sweep 256/512 MB, kéo EMF logs, sinh 4 biểu đồ PNG), chụp CloudWatch Dashboard & chi phí AWS Academy (`Used $0 of $50`), đồng bộ `docs/design.md`, `docs/benchmark-report.md`, `docs/ai-usage.md` (giữ stack live phục vụ demo/kiểm tra trước khi chạy `make destroy-all`). |
 
 ---
 
@@ -30,10 +30,11 @@
 
 ## 3. Chi tiết công việc của Nguyễn Hoàng Việt Sang (`22110220`)
 
-> _Phần này sẽ được Sang cập nhật sau khi chạy benchmark live AWS, dọn tài nguyên (`make destroy-all`), hoàn thiện báo cáo tổng kết và video demo._
+> _Phần cập nhật tiến độ thực tế của Sang (`22110220`). Stack AWS đang được giữ nguyên để quay video demo/kiểm tra trước khi chạy `make destroy-all`._
 
 | Ngày | Công việc thực hiện | Giờ | Tài nguyên / File liên quan | Kết quả & Kiểm chứng |
 | :--- | :--- | :---: | :--- | :--- |
-| _TBD_ | Merge PR `feat/week4-benchmark-cost`, deploy live AWS, seed 5.550 items, chạy `scripts/run-live-benchmark.sh`, thu `evidence/w4/*` & chụp ảnh CloudWatch Dashboard + chi phí AWS Academy | _TBD_ | `evidence/w4/*` | _Pending live run_ |
-| _TBD_ | Chạy `make destroy-all`, lưu `evidence/w4/cleanup-verification.txt` & ảnh `evidence/w4/04_cleanup_verified.png` | _TBD_ | `evidence/w4/cleanup-verification.txt` | _Pending cleanup_ |
-| _TBD_ | Đồng bộ `docs/design.md`, `docs/architecture-final.{drawio,png}`, báo cáo tổng kết & video demo (≤ 10 phút), gắn tag `week4-checkpoint` | _TBD_ | `docs/*` | _Pending finalization_ |
+| 28/12 | Lập kế hoạch Tuần 4 (`docs/plans/week4-plan.md`), review 8 điểm kỹ thuật (fair REST S1 payload, cold start recycle, EMF separation, memory sweep 2 mức) và push cho Thịnh | 2.0 | `docs/plans/week4-plan.md` | Commit `39a0105` đúng khung Tuần 4. |
+| 29/12 | Review & merge PR #5 (`feat/week4-benchmark-cost`, `b8c477f`), deploy live AWS (`blog-gql-app-dev-22110220`), seed 5.550 items, chạy `scripts/run-live-benchmark.sh` | 3.5 | `evidence/w4/benchmark-*`, `evidence/w4/emf-logs.txt`, `evidence/w4/charts/*.png` | Hoàn tất 698 task records, 4 biểu đồ PNG, EMF logs đầy đủ (S2 REST 10 VUs đạt `63.3%` lỗi vs GraphQL `0.0%`). |
+| 29/12 | Chụp minh chứng CloudWatch Dashboard, export widget EMF qua CLI, chụp chi phí AWS Academy (`Used $0 of $50`), tính chi phí server-side EMF `256 MB` vs `512 MB` | 2.0 | `evidence/w4/01_cloudwatch_*`, `evidence/w4/02_aws_academy_cost.jpg` | Chứng minh giữ `512 MB` tối ưu hơn (`$0.49` vs `$0.50` / 1M GraphQL tasks; `42.2 ms` vs `90.4 ms`). |
+| 29/12 | Đồng bộ `docs/design.md`, `docs/benchmark-report.md`, `docs/worklog/week4.md` và `docs/ai-usage.md` (giữ nguyên AWS stack để quay video demo rồi mới chạy `make destroy-all`) | 1.5 | `docs/design.md`, `docs/benchmark-report.md`, `docs/ai-usage.md` | Tài liệu khớp số liệu thực nghiệm live AWS. |
