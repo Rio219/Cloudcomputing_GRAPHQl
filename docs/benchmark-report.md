@@ -14,9 +14,9 @@
 ### Trả lời trực tiếp (Tóm tắt kết quả cốt lõi)
 
 1. **Giảm mạnh over-fetching (Payload Size) kể cả khi so sánh công bằng:**
-   - Ở kịch bản **S1 (Feed đơn giản, 10 posts)**, GraphQL chỉ lấy `{ id, title }` + `pageInfo` đạt **`1.277 bytes`**, nhỏ hơn **`87,3%`** so với Raw REST (`10.031 bytes`) và nhỏ hơn **`71,0%`** so với Fair REST `items + pageInfo` đã loại bỏ bản copy trùng `edges` (`4.398 bytes`).
-   - Ở kịch bản **S2 (Feed + tác giả)**, GraphQL đạt **`1.747 bytes`**, nhỏ hơn **`85,4%`** so với Raw REST (`11.991 bytes`) và **`72,5%`** so với Fair REST (`6.358 bytes`).
-   - Ở kịch bản **S3 (Chi tiết bài viết + 10 bình luận, depth 5)**, GraphQL trả đủ bài viết, tác giả bài viết, 10 bình luận **và tác giả từng bình luận** chỉ trong **`1.749 bytes`**, vẫn nhỏ hơn **`69,4%`** so với Raw REST (`5.713 bytes`) và **`33,1%`** so với Fair REST (`2.616 bytes`) dù REST ở S3 còn chưa lấy hồ sơ tác giả bình luận.
+   - Ở kịch bản **S1 (Feed đơn giản, 10 posts)**, GraphQL chỉ lấy `{ id, title }` + `pageInfo` đạt **`1.278 bytes`**, nhỏ hơn **`87,3%`** so với Raw REST (`10.031 bytes`) và nhỏ hơn **`70,9%`** so với Fair REST `items + pageInfo` đã loại bỏ bản copy trùng `edges` (`4.398 bytes`).
+   - Ở kịch bản **S2 (Feed + tác giả)**, GraphQL đạt **`1.748 bytes`**, nhỏ hơn **`85,4%`** so với Raw REST (`11.991 bytes`) và **`72,5%`** so với Fair REST (`6.358 bytes`).
+   - Ở kịch bản **S3 (Chi tiết bài viết + 10 bình luận, depth 5)**, GraphQL trả đủ bài viết, tác giả bài viết, 10 bình luận **và tác giả từng bình luận** chỉ trong **`1.750 bytes`**, vẫn nhỏ hơn **`69,4%`** so với Raw REST (`5.713 bytes`) và **`33,1%`** so với Fair REST (`2.616 bytes`) dù REST ở S3 còn chưa lấy hồ sơ tác giả bình luận.
 2. **Xóa bỏ round-trip under-fetching ở truy vấn lồng (HTTP Requests/Task):**
    - Ở **S2**, GraphQL gom toàn bộ truy vấn vào **1 HTTP request** duy nhất thay vì **11 HTTP requests** trên REST (`1 GET /rest/posts?limit=10` + `10 GET /rest/users/{id}` cho 10 tác giả duy nhất) — giảm **`90,9%`** số round-trip mạng.
    - Ở **S3**, GraphQL dùng **1 HTTP request** thay vì **3 HTTP requests** trên REST (hoặc tới 13 requests nếu REST lấy thêm tác giả của 10 bình luận).
@@ -24,10 +24,10 @@
    - Với **S2**, tắt DataLoader (`DATALOADER_ENABLED=false`) khiến GraphQL rơi vào bẫy N+1 với **`11` lần gọi DynamoDB** (`1 Query + 10 GetItem`), tương đương REST. Khi bật DataLoader (`DATALOADER_ENABLED=true`), số lần gọi giảm còn **`2` lần** (`1 Query + 1 BatchGetItem`, giảm **`81,8%`**).
    - Bằng chứng CloudWatch EMF live từ AWS (`evidence/w3/cli-outputs.txt`, Account `165924986999`, `us-east-1`): `FeedWithAuthors (limit=10)` giảm từ **`11` DynamoDB calls / `660 ms`** xuống **`2` DynamoDB calls / `47 ms`** (nhanh hơn ~**14×**).
 4. **Độ trễ (Warm p50/p95, Cold Start) & Hành vi dưới giới hạn Concurrency (`5`):**
-   - *Warm S1:* REST có lợi thế nhẹ về chi phí CPU khởi tạo/parse (không cần parse/validate GraphQL AST và chạy Apollo Server pipeline), phù hợp truy vấn đơn giản 1 tài nguyên.
-   - *Warm S2 & S3:* GraphQL + DataLoader vượt trội rõ rệt nhờ tránh nhiều vòng TCP/TLS/API Gateway/Lambda và gom đọc DynamoDB bằng `BatchGetItem`.
-   - *Cold Start:* GraphQL bundle Apollo Server v4 nên thời gian Init cao hơn REST một chút, nhưng chỉ cần khởi động **1** container duy nhất cho mỗi lượt truy vấn lồng.
-   - *Tải đồng thời (1 / 5 / 10 VUs):* Do cả hai Lambda đều đặt `ReservedConcurrentExecutions: 5` (tuân thủ giới hạn ≤ 10 của Learner Lab), ở mức `10 VUs` có thể xuất hiện lỗi Non-2xx (`429`/`503`) do throttling; GraphQL giảm áp lực số invocation trên mỗi tác vụ người dùng (1 invocation vs 11 invocations ở S2).
+   - *Warm S1:* REST nhanh hơn nhẹ (`279.4 ms` vs `292.0 ms` p50; server `5 ms` vs `8 ms`) vì không phải parse/validate GraphQL AST.
+   - *Warm S2 & S3:* GraphQL + DataLoader vượt trội rõ rệt — **S2: `288.3 ms` vs `2993.6 ms` p50 (~10,4×)**; **S3: `298.1 ms` vs `810.5 ms` p50 (~2,7×)**.
+   - *Cold Start thật (3 lần recycle/kịch bản):* REST nhanh hơn ở S1 phẳng (`1464.0 ms` vs `1953.3 ms`), hòa ở S3 (`2050.6 ms` vs `2077.7 ms`), và chậm hơn **2,1×** ở S2 (`4352.9 ms` vs `2051.4 ms`).
+   - *Tải đồng thời (1 / 5 / 10 VUs, `ReservedConcurrentExecutions: 5`):* Ở **S2 với 10 VUs**, GraphQL đạt **`0.0%` lỗi (`296.6 ms` p50)**, trong khi REST vọt lên **`63.3%` Non-2xx (`429:70, 503:2`)** do fan-out 11 HTTP requests/task.
 
 ---
 
@@ -81,13 +81,13 @@ Các chỉ số dưới đây hoàn toàn tất định theo schema và tập se
 
 | Kịch bản | API / Cấu hình | HTTP Requests/Task | Avg Raw Bytes | Avg Fair Bytes (`items+pageInfo`) | Chênh lệch Payload (GQL vs Fair REST) | DynamoDB Calls / Task |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **S1** (10 posts) | GraphQL (`DL ON`) | **1** | **1.277 B** | **1.277 B** | **-71,0%** (vs Raw: -87,3%) | **1** (1 Query GSI1) |
+| **S1** (10 posts) | GraphQL (`DL ON`) | **1** | **1.278 B** | **1.278 B** | **-70,9%** (vs Raw: -87,3%) | **1** (1 Query GSI1) |
 | **S1** (10 posts) | REST Baseline | 1 | 10.031 B | 4.398 B | Baseline | 1 (1 Query GSI1) |
-| **S2** (10 posts + 10 authors) | GraphQL (`DL ON`) | **1** | **1.747 B** | **1.747 B** | **-72,5%** (vs Raw: -85,4%) | **2** (1 Query + 1 BatchGet) |
-| **S2** (10 posts + 10 authors) | GraphQL (`DL OFF`) | 1 | 1.747 B | 1.747 B | -72,5% | **11** (1 Query + 10 GetItem N+1) |
+| **S2** (10 posts + 10 authors) | GraphQL (`DL ON`) | **1** | **1.748 B** | **1.748 B** | **-72,5%** (vs Raw: -85,4%) | **2** (1 Query + 1 BatchGet) |
+| **S2** (10 posts + 10 authors) | GraphQL (`DL OFF`) | 1 | 1.748 B | 1.748 B | -72,5% | **11** (1 Query + 10 GetItem N+1) |
 | **S2** (10 posts + 10 authors) | REST Baseline | 11 | 11.991 B | 6.358 B | Baseline | 11 (1 Query + 10 GetItem) |
-| **S3** (`post-0001` + 10 comments) | GraphQL (`DL ON`) | **1** | **1.749 B** | **1.749 B** | **-33,1%** (vs Raw: -69,4%) | **3–4** (1 Get + 1 Query + 1–2 BatchGet)\* |
-| **S3** (`post-0001` + 10 comments) | GraphQL (`DL OFF`) | 1 | 1.749 B | 1.749 B | -33,1% | **13** (1 Get + 1 Query + 11 GetItem) |
+| **S3** (`post-0001` + 10 comments) | GraphQL (`DL ON`) | **1** | **1.750 B** | **1.750 B** | **-33,1%** (vs Raw: -69,4%) | **4** (1 Get + 1 Query + 2 BatchGet)\* |
+| **S3** (`post-0001` + 10 comments) | GraphQL (`DL OFF`) | 1 | 1.750 B | 1.750 B | -33,1% | **13** (1 Get + 1 Query + 11 GetItem) |
 | **S3** (`post-0001` + 10 comments) | REST Baseline | 3 | 5.713 B | 2.616 B | Baseline | 3 (chưa gồm author của 10 comments) |
 
 > \* **Ghi chú kỹ thuật S3 DataLoader:** Trên dữ liệu seed của `post-0001`, 10 bình luận đều thuộc về cùng tác giả `user-007` (và bài viết thuộc `user-001`). Nhờ cơ chế **batching + per-request cache** của DataLoader, toàn bộ 10 lần gọi `comment.author` được gom về 1 khóa duy nhất thay vì 10 `GetItem` (tổng 3–4 lần gọi DynamoDB trên live AWS thay vì 13 lần khi tắt DataLoader).
@@ -103,24 +103,52 @@ Nguồn: `evidence/w3/cli-outputs.txt` (`Account: 165924986999`, `Region: us-eas
 
 ### 3.3. Độ trễ Client (p50 / p95 / Mean / True Cold Start) & Concurrency (1 / 5 / 10 VUs) — Live AWS Tuần 4
 
-> **Trạng thái cập nhật:** Bảng dưới đây sẽ được điền số liệu đo live trực tiếp từ `evidence/w4/benchmark-summary.md` và `evidence/w4/emf-logs.txt` sau khi chạy `OWNER_TAG=22110220 bash scripts/run-live-benchmark.sh` trên AWS Academy Learner Lab (bước 3.1). Toàn bộ biểu đồ tương ứng được sinh tự động vào `evidence/w4/charts/`:
-> - `evidence/w4/charts/requests_and_payload.png`
-> - `evidence/w4/charts/latency_p50_p95.png`
-> - `evidence/w4/charts/dynamodb_calls_and_concurrency.png`
+Dữ liệu đo live trên AWS Academy Learner Lab (`Account: 165924986999`, `Region: us-east-1`, `2026-12-29`, tổng **698 task records**, **5.550 items** trong `blog-table-dev-22110220`). Nguồn: `evidence/w4/benchmark-summary.md`, `evidence/w4/benchmark-raw.json`, `evidence/w4/emf-logs.txt`. Biểu đồ:
+- `evidence/w4/charts/requests_and_payload.png`
+- `evidence/w4/charts/latency_p50_p95.png`
+- `evidence/w4/charts/dynamodb_calls_and_concurrency.png`
+- `evidence/w4/charts/memory_cost_sweep.png`
 
 | Label | Scenario | API | VUs | Requests/Task | Avg Raw Bytes | Avg Fair Bytes | p50 (ms) | p95 (ms) | Mean (ms) | Cold Start (ms) | Non-2xx Rate (by status) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| `dl-on` | S1 | GraphQL | 1 | 1 | 1277 | 1277 | _TBD live_ | _TBD live_ | _TBD live_ | _TBD live_ | _TBD live_ |
-| `dl-on` | S1 | REST | 1 | 1 | 10031 | 4398 | _TBD live_ | _TBD live_ | _TBD live_ | _TBD live_ | _TBD live_ |
-| `dl-on` | S2 | GraphQL | 1 | 1 | 1747 | 1747 | _TBD live_ | _TBD live_ | _TBD live_ | _TBD live_ | _TBD live_ |
-| `dl-off` | S2 | GraphQL | 1 | 1 | 1747 | 1747 | _TBD live_ | _TBD live_ | _TBD live_ | N/A | _TBD live_ |
-| `dl-on` | S2 | REST | 1 | 11 | 11991 | 6358 | _TBD live_ | _TBD live_ | _TBD live_ | _TBD live_ | _TBD live_ |
-| `dl-on` | S2 | GraphQL | 5 | 1 | 1747 | 1747 | _TBD live_ | _TBD live_ | _TBD live_ | N/A | _TBD live_ |
-| `dl-on` | S2 | REST | 5 | 11 | 11991 | 6358 | _TBD live_ | _TBD live_ | _TBD live_ | N/A | _TBD live_ |
-| `dl-on` | S2 | GraphQL | 10 | 1 | 1747 | 1747 | _TBD live_ | _TBD live_ | _TBD live_ | N/A | _TBD live_ |
-| `dl-on` | S2 | REST | 10 | 11 | 11991 | 6358 | _TBD live_ | _TBD live_ | _TBD live_ | N/A | _TBD live_ |
-| `dl-on` | S3 | GraphQL | 1 | 1 | 1749 | 1749 | _TBD live_ | _TBD live_ | _TBD live_ | _TBD live_ | _TBD live_ |
-| `dl-on` | S3 | REST | 1 | 3 | 5713 | 2616 | _TBD live_ | _TBD live_ | _TBD live_ | _TBD live_ | _TBD live_ |
+| `dl-on` | S1 | GraphQL | 1 | 1 | 1278 | 1278 | 292.0 | 356.7 | 311.7 | 1953.3 | 0.0% |
+| `dl-on` | S1 | REST | 1 | 1 | 10031 | 4398 | 279.4 | 290.8 | 280.4 | 1464.0 | 0.0% |
+| `dl-on` | S1 | GraphQL | 5 | 1 | 1278 | 1278 | 288.4 | 975.4 | 432.3 | N/A | 0.0% |
+| `dl-on` | S1 | REST | 5 | 1 | 10031 | 4398 | 281.4 | 809.6 | 372.7 | N/A | 0.0% |
+| `dl-on` | S1 | GraphQL | 10 | 1 | 1278 | 1278 | 289.8 | 840.6 | 395.7 | N/A | 3.3% (`503:1`) |
+| `dl-on` | S1 | REST | 10 | 1 | 10031 | 4398 | 287.1 | 835.5 | 390.7 | N/A | 0.0% |
+| `dl-on` | S2 | GraphQL | 1 | 1 | 1748 | 1748 | **288.3** | **329.1** | **293.1** | **2051.4** | **0.0%** |
+| `dl-off` | S2 | GraphQL | 1 | 1 | 1748 | 1748 | 317.2 | 355.0 | 336.5 | N/A | 0.0% |
+| `dl-on` | S2 | REST | 1 | 11 | 11991 | 6358 | 2993.6 | 3056.0 | 3004.9 | 4352.9 | 0.0% |
+| `dl-on` | S2 | GraphQL | 5 | 1 | 1748 | 1748 | 288.2 | 833.5 | 364.1 | N/A | 0.0% |
+| `dl-on` | S2 | REST | 5 | 11 | 11991 | 6358 | 3014.7 | 3653.1 | 3121.7 | N/A | 0.0% |
+| `dl-on` | S2 | GraphQL | 10 | 1 | 1748 | 1748 | **296.6** | **846.9** | **414.2** | N/A | **0.0%** |
+| `dl-on` | S2 | REST | 10 | 11 | 11991 | 6358 | 3571.1 | 4093.8 | 3509.2 | N/A | **63.3%** (`429:70, 503:2`) |
+| `dl-on` | S3 | GraphQL | 1 | 1 | 1750 | 1750 | **298.1** | **309.3** | **295.4** | 2077.7 | 0.0% |
+| `dl-off` | S3 | GraphQL | 1 | 1 | 1750 | 1750 | 327.4 | 392.7 | 333.7 | N/A | 0.0% |
+| `dl-on` | S3 | REST | 1 | 3 | 5713 | 2616 | 810.5 | 828.8 | 810.9 | 2050.6 | 0.0% |
+| `dl-on` | S3 | GraphQL | 5 | 1 | 1750 | 1750 | 297.8 | 1010.0 | 388.4 | N/A | 0.0% |
+| `dl-on` | S3 | REST | 5 | 3 | 5713 | 2616 | 810.2 | 1332.6 | 883.8 | N/A | 0.0% |
+| `dl-on` | S3 | GraphQL | 10 | 1 | 1750 | 1750 | 302.1 | 845.4 | 405.5 | N/A | 6.7% (`503:2`) |
+| `dl-on` | S3 | REST | 10 | 3 | 5713 | 2616 | 810.9 | 1510.9 | 940.2 | N/A | 0.0% |
+
+**Thống kê Server-side CloudWatch EMF (`evidence/w4/emf-logs.txt`):**
+
+| ApiType | Operation | DataLoader | Mẫu (`n`) | DynamoDBCalls | Server p50 (ms) | Server p95 (ms) | Server Mean (ms) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| GraphQL | `S1SimpleFeed` | `true` | 95 | **1** | 8 | 297 | 30.7 |
+| GraphQL | `S2FeedWithAuthors` | `true` | 138 | **2** | **21** | 160 | 48.7 |
+| GraphQL | `S2FeedWithAuthors` | `false` | 31 | **11** | 43 | 79 | 66.7 |
+| GraphQL | `S3PostDetailWithComments` | `true` | 94 | **4** | **27** | 252 | 51.7 |
+| GraphQL | `S3PostDetailWithComments` | `false` | 31 | **13** | 52 | 85 | 55.1 |
+| REST | `GET /rest/posts` | N/A | 233 | 1 | 5 | 101 | 19.8 |
+| REST | `GET /rest/posts/{id}` | N/A | 96 | 1 | 4 | 8 | 10.7 |
+| REST | `GET /rest/posts/{id}/comments` | N/A | 96 | 1 | 5 | 9 | 6.1 |
+| REST | `GET /rest/users/{id}` | N/A | 1395 | 1 | 4 | 8 | 4.5 |
+
+**Điểm nổi bật về hành vi Concurrency (`ReservedConcurrentExecutions: 5`, HTTP API throttle 20 rps / burst 50):**
+- Ở **S2 với 10 VUs**, GraphQL giữ **`0.0%` lỗi** và p50 `296.6 ms`, trong khi REST phát sinh tới **`63.3%` lỗi Non-2xx (`429:70, 503:2`)** vì mỗi task nhân 11 HTTP requests làm tràn cả rate-limit API Gateway (`429`) lẫn Lambda concurrency (`503`).
+- Ở **Cold Start thật** (3 lần recycle container/kịch bản): REST nhanh hơn ở S1 phẳng (`1464.0 ms` vs `1953.3 ms`), hòa nhau ở S3 (`2050.6 ms` vs `2077.7 ms`), và chậm hơn **2,1×** ở S2 (`4352.9 ms` vs `2051.4 ms`) do fan-out 10 request hồ sơ tác giả.
 
 ---
 
@@ -140,14 +168,20 @@ Trên AWS Lambda ARM64, vCPU tỷ lệ thuận với RAM: giảm từ **512 MB �
   - Nếu `Avg Duration (256 MB) ≥ 2 × Avg Duration (512 MB)` hoặc làm p95/Cold Start tăng vượt ngưỡng trải nghiệm (Apollo Server startup cần CPU) → **giữ 512 MB**.
 - **Lưu ý quan trọng về Request Cost:** Ở S2, REST cần **11 Lambda invocations / task** (`$2.20 / 1M tasks` chỉ riêng phí request, chưa tính compute và phí HTTP API Gateway `$1.00 × 11 = $11.00 / 1M tasks`), trong khi GraphQL chỉ cần **1 invocation / task** (`$0.20 / 1M tasks` Lambda request + `$1.00 / 1M tasks` HTTP API Gateway). Vì vậy ở truy vấn lồng, **giảm số request đem lại mức tiết kiệm chi phí lớn hơn nhiều so với tinh chỉnh RAM đơn lẻ**.
 
-| Memory (MB) | API (S2 Warm, 20 runs) | Requests/Task | Avg Duration (ms) | GB-seconds / 1M req | Chi phí ước tính / 1M req ($) |
-| :---: | :---: | :---: | :---: | :---: | :---: |
-| `256` | GraphQL (`DL ON`) | 1 | _TBD live (`mem-256`)_ | _auto-calc_ | _auto-calc_ |
-| `512` | GraphQL (`DL ON`) | 1 | _TBD live (`mem-512`)_ | _auto-calc_ | _auto-calc_ |
-| `256` | REST Baseline | 11 | _TBD live (`mem-256`)_ | _auto-calc_ | _auto-calc_ |
-| `512` | REST Baseline | 11 | _TBD live (`mem-512`)_ | _auto-calc_ | _auto-calc_ |
+| Memory (MB) | API (S2 Warm, 20 runs) | Requests/Task | Client Mean (ms) | Server Mean EMF (ms) | Server GB-s / 1M tasks | Chi phí Server / 1M tasks ($) |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `256` | GraphQL (`DL ON`) | 1 | 362.6 | 90.4 | 22,750 | `$0.50` |
+| `512` | GraphQL (`DL ON`) | 1 | **326.0** | **42.2** | **21,500** | **`$0.49`** |
+| `256` | REST Baseline | 11 | 3037.2 | 83.5 *(sum)* | 21,000 | `$2.48` |
+| `512` | REST Baseline | 11 | 2998.1 | 59.1 *(sum)* | 30,000 | `$2.60` |
 
-> **Khuyến nghị cập nhật `template.yaml`:** Chỉ giảm `Globals.Function.MemorySize` từ `512` xuống `256` nếu kết quả live sweep cho thấy `256 MB` giảm rõ rệt tổng chi phí / 1M req mà không làm Cold Start GraphQL vượt ngưỡng chấp nhận (và vẫn giữ CI xanh). Hiện tại giữ mặc định `512 MB` đồng nhất cho cả `GraphqlFunction` và `RestFunction`.
+> **Lưu ý đọc biểu đồ `memory_cost_sweep.png`:** Biểu đồ PNG do `plot_benchmark.py` vẽ dùng *client end-to-end duration* (đã bao gồm độ trễ mạng quốc tế ~270 ms/round-trip) nên thể hiện cận trên chi phí (`$1.41/$2.37` cho GraphQL vs `$12.33/$22.19` cho REST). Bảng trên bổ sung **chi phí thực tế AWS Lambda tính phí theo Server EMF Duration**: GraphQL ở **`512 MB` rẻ hơn và nhanh hơn `256 MB`** (giảm RAM làm CPU bị chia đôi nên duration GraphQL tăng 2,14× từ `42.2 ms` lên `90.4 ms`), và rẻ hơn REST khoảng **5,3×** (`$0.49` vs `$2.60` mỗi 1M tác vụ, chưa kể chênh lệch phí API Gateway HTTP API `$1.00` vs `$11.00 / 1M tasks`).
+>
+> **Khuyến nghị `template.yaml`:** **Giữ nguyên `Globals.Function.MemorySize: 512`** đồng nhất cho cả `GraphqlFunction` và `RestFunction` vì thực nghiệm chứng minh `512 MB` tối ưu cả độ trễ lẫn chi phí cho GraphQL.
+
+### 4.3. Chi phí Thực tế AWS Academy Learner Lab
+- **Ảnh minh chứng:** `evidence/w4/02_aws_academy_cost.jpg` (Account `165924986999`, `us-east-1`, **mức tiêu thụ hiển thị: `Used $0 of $50`**).
+- Toàn bộ dịch vụ Phase 1 (`API Gateway HTTP API`, `Lambda ARM64`, `DynamoDB On-Demand`, `CloudWatch`, `S3`, `SSM Parameter Store`) nằm trong ngưỡng Free Tier / chi phí rất thấp (< `$0.05` cho toàn bộ 4 tuần thử nghiệm).
 
 ---
 

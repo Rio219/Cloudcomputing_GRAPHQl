@@ -12,7 +12,14 @@
 
 | Student | Main responsibilities | Total hours (to date) |
 |---|---|---:|
-| `Nguyễn Hoàng Việt Sang` (`22110220`) | Architecture, GraphQL core / DataLoader / JWT Auth & `depthLimit(5)`, SAM deploy & AWS evidence, Final report & Demo (Week 4 live run pending) | 28.5\* |
+| `Nguyễn Hoàng Việt Sang` (`22110220`) | Architecture, GraphQL core / DataLoader / JWT Auth & `depthLimit(5)`, SAM deploy & AWS evidence, Week 4 Live Benchmark & Cost Analysis | 37.5 |
 | `Nguyễn Ngọc Thịnh` (`24110338`) | Infra verification, DynamoDB repo & REST baseline, CloudWatch EMF/Dashboard/Alarms, Integration tests & CI, Week 4 Benchmark Suite, Charts & Cost Analysis | 37.0 |
 
-> \* Sang's cumulative hours reflect Weeks 1–3 (`8.5 + 10.0 + 10.0 = 28.5h`) and will be updated once Sang completes Week 4 live AWS benchmark, cleanup, final report, and demo video. Thịnh's cumulative hours reflect Weeks 1–4 (`8.0 + 10.0 + 10.0 + 9.0 = 37.0h`).
+> Total cumulative hours across Weeks 1–4: Sang `8.5 + 10.0 + 10.0 + 9.0 = 37.5h`; Thịnh `8.0 + 10.0 + 10.0 + 9.0 = 37.0h`. Live AWS stack intentionally kept running until after the demo video, then removed with `make destroy-all`.
+
+## AI Reflection & Key Human Corrections (Appendix B)
+
+- **Bundling `.graphql` with `esbuild`:** Initial AI-generated code loaded SDL via `fs.readFileSync`, which failed on Lambda with `ENOENT`. We fixed it by inlining SDL in `src/graphql/schema.ts`.
+- **AWS Learner Lab KMS restriction:** Initial DynamoDB template enabled custom KMS SSE, which Learner Lab rejected with `KMS NotFoundException`. We switched to default AWS-owned encryption at rest and documented the constraint.
+- **Fair REST payload & cold-start methodology:** Early Week 4 plan drafts compared GraphQL against duplicated REST `items + edges` bytes and did not isolate true cold starts. We added `dedupBytes` (`items + pageInfo`) in `src/lib/benchmark-stats.ts` and forced real Lambda container recycles in `scripts/run-live-benchmark.sh`.
+- **Server-side vs client-side Lambda billing:** Client-side RTT (~270 ms/round-trip) made `256 MB` appear cheaper than `512 MB` in the chart; auditing real CloudWatch EMF server durations (`42.2 ms` vs `90.4 ms`) proved `512 MB` is actually both faster and cheaper for GraphQL (`$0.49` vs `$0.50 / 1M tasks`).
